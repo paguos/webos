@@ -1,5 +1,5 @@
 /**
- * Validate if a string is a valid URL
+ * Validate if a string is a valid URL (http, https or file)
  * @param url - The URL to validate
  * @returns True if valid, false otherwise
  */
@@ -8,15 +8,21 @@ export function isValidUrl(url: unknown): boolean {
 
   try {
     const urlObj = new URL(url)
-    // Must be http or https protocol
-    return urlObj.protocol === 'http:' || urlObj.protocol === 'https:'
+    // Must be http, https or file protocol (file: lets links open local files)
+    return (
+      urlObj.protocol === 'http:' ||
+      urlObj.protocol === 'https:' ||
+      urlObj.protocol === 'file:'
+    )
   } catch (e) {
     return false
   }
 }
 
 /**
- * Normalize a URL by adding protocol if missing
+ * Normalize a URL by adding protocol if missing.
+ * Local files are supported: `file://` URLs are kept, and absolute paths
+ * (`/Users/me/doc.pdf`, `C:\docs\doc.pdf`) are turned into `file://` URLs.
  * @param url - The URL to normalize
  * @returns Normalized URL
  */
@@ -25,8 +31,16 @@ export function normalizeUrl(url: string | null | undefined): string {
 
   let normalized = url.trim()
 
-  // Add https:// if no protocol specified
-  if (!normalized.match(/^https?:\/\//i)) {
+  if (/^file:\/\//i.test(normalized)) {
+    // Already a file URL, keep as is
+  } else if (/^\//.test(normalized)) {
+    // POSIX absolute path
+    normalized = 'file://' + normalized
+  } else if (/^[a-z]:[\\/]/i.test(normalized)) {
+    // Windows absolute path
+    normalized = 'file:///' + normalized.replace(/\\/g, '/')
+  } else if (!/^https?:\/\//i.test(normalized)) {
+    // Add https:// if no protocol specified
     normalized = 'https://' + normalized
   }
 
