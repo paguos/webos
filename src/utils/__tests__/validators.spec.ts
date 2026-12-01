@@ -22,6 +22,11 @@ describe('validators', () => {
       expect(isValidUrl('https://example.com/path?query=1')).toBe(true)
     })
 
+    it('should return true for file URLs', () => {
+      expect(isValidUrl('file:///path/to/file')).toBe(true)
+      expect(isValidUrl('file:///C:/docs/file.pdf')).toBe(true)
+    })
+
     it('should return false for invalid URLs', () => {
       expect(isValidUrl('not a url')).toBe(false)
       expect(isValidUrl('example.com')).toBe(false)
@@ -30,9 +35,9 @@ describe('validators', () => {
       expect(isValidUrl(undefined)).toBe(false)
     })
 
-    it('should return false for non-HTTP/HTTPS protocols', () => {
+    it('should return false for unsupported protocols', () => {
       expect(isValidUrl('ftp://example.com')).toBe(false)
-      expect(isValidUrl('file:///path/to/file')).toBe(false)
+      expect(isValidUrl('javascript:alert(1)')).toBe(false)
     })
 
     it('should return false for non-string input', () => {
@@ -56,6 +61,16 @@ describe('validators', () => {
     it('should trim whitespace', () => {
       expect(normalizeUrl('  example.com  ')).toBe('https://example.com/')
       expect(normalizeUrl('  https://example.com  ')).toBe('https://example.com/')
+    })
+
+    it('should keep file URLs and encode spaces', () => {
+      expect(normalizeUrl('file:///Users/me/doc.pdf')).toBe('file:///Users/me/doc.pdf')
+      expect(normalizeUrl('file:///Users/me/my doc.pdf')).toBe('file:///Users/me/my%20doc.pdf')
+    })
+
+    it('should turn absolute paths into file URLs', () => {
+      expect(normalizeUrl('/Users/me/doc.pdf')).toBe('file:///Users/me/doc.pdf')
+      expect(normalizeUrl('C:\\docs\\doc.pdf')).toBe('file:///C:/docs/doc.pdf')
     })
 
     it('should handle empty or null input', () => {
